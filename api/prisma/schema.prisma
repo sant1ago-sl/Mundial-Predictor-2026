@@ -1,0 +1,145 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MatchStatus {
+  SCHEDULED
+  FINISHED
+}
+
+enum TournamentStage {
+  GROUP
+  R32
+  R16
+  QF
+  SF
+  TP
+  FINAL
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  name         String
+  googleId     String?      @unique
+  avatarUrl    String?
+  passwordHash String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  memberships  RoomMember[]
+  ownedRooms   Room[]       @relation("RoomOwner")
+  predictions  Prediction[]
+}
+
+model Room {
+  id          String       @id @default(cuid())
+  name        String
+  inviteCode  String       @unique
+  createdById String
+  createdBy   User         @relation("RoomOwner", fields: [createdById], references: [id])
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  members     RoomMember[]
+  predictions Prediction[]
+}
+
+model RoomMember {
+  id       String   @id @default(cuid())
+  userId   String
+  roomId   String
+  joinedAt DateTime @default(now())
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room     Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roomId])
+}
+
+model Match {
+  id                String            @id @default(cuid())
+  matchNumber       Int?              @unique
+  stage             TournamentStage   @default(GROUP)
+  groupName         String?
+  homeTeam          String
+  awayTeam          String
+  homeTeamCode      String?
+  awayTeamCode      String?
+  startsAt          DateTime
+  venue             String?
+  city              String?
+  country           String?
+  status            MatchStatus       @default(SCHEDULED)
+  homeScore         Int?
+  awayScore         Int?
+  externalFixtureId String?           @unique
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  predictions       Prediction[]
+  playerStats       MatchPlayerStat[]
+
+  @@index([stage, startsAt])
+  @@index([groupName])
+}
+
+model MatchPlayerStat {
+  id               String   @id @default(cuid())
+  matchId          String
+  provider         String
+  externalPlayerId String?
+  teamName         String
+  playerName       String
+  position         String?
+  number           Int?
+  grid             String?
+  photoUrl         String?
+  isStarter        Boolean  @default(false)
+  minutes          Int?
+  rating           Float?
+  goals            Int      @default(0)
+  assists          Int      @default(0)
+  shotsTotal       Int?
+  shotsOn          Int?
+  passesTotal      Int?
+  passesKey        Int?
+  passesAccuracy   Int?
+  tacklesTotal     Int?
+  duelsTotal       Int?
+  duelsWon         Int?
+  dribblesAttempts Int?
+  dribblesSuccess  Int?
+  foulsDrawn       Int?
+  foulsCommitted   Int?
+  cardsYellow      Int      @default(0)
+  cardsRed         Int      @default(0)
+  syncedAt         DateTime @default(now())
+  match            Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, provider, externalPlayerId])
+  @@index([matchId, teamName])
+}
+
+model Prediction {
+  id               String   @id @default(cuid())
+  userId           String
+  roomId           String
+  matchId          String
+  homeScore        Int
+  awayScore        Int
+  pointsCalculated Int      @default(0)
+  basePoints       Int      @default(0)
+  streakBonus      Int      @default(0)
+  earlyBonus       Int      @default(0)
+  winnerCorrect    Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room             Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  match            Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roomId, matchId])
+  @@index([roomId, userId])
+}

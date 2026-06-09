@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: mundial-predictor-api
+    runtime: node
+    rootDir: api
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: npx prisma migrate deploy && node dist/src/index.js
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: API_FOOTBALL_KEY
+        sync: false
+      - key: RECAPTCHA_SECRET_KEY
+        sync: false
+      - key: CAPTCHA_REQUIRED
+        value: "true"
+      - key: CORS_ORIGIN
+        sync: false
+
+  - type: web
+    name: mundial-predictor-web
+    runtime: static
+    rootDir: web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://mundial-predictor-api.onrender.com
+      - key: VITE_GOOGLE_CLIENT_ID
+        sync: false
+      - key: VITE_RECAPTCHA_SITE_KEY
+        sync: false
+

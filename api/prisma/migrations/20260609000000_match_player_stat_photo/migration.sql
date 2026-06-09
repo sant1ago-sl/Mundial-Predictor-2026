@@ -1,0 +1,1 @@
+ALTER TABLE "MatchPlayerStat" ADD COLUMN IF NOT EXISTS "photoUrl" TEXT;
