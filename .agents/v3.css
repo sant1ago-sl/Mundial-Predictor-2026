@@ -1,0 +1,612 @@
+
+/* ════════════════════════════════════════════════════════════════════════
+   DISEÑO V3 — re-skin completo, misma identidad (verde profundo + cobre)
+   Cada familia de componentes re-estilizada desde cero.
+   ════════════════════════════════════════════════════════════════════════ */
+:root {
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --surface-1: rgba(16, 36, 31, 0.72);
+  --surface-2: rgba(22, 46, 40, 0.55);
+  --surface-3: rgba(255, 255, 255, 0.05);
+  --line-soft: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --elev-1: 0 10px 30px rgba(0, 0, 0, 0.25);
+  --elev-2: 0 26px 70px rgba(0, 0, 0, 0.38);
+}
+
+:root[data-theme="light"] {
+  --surface-1: rgba(255, 255, 255, 0.92);
+  --surface-2: rgba(255, 255, 255, 0.74);
+  --surface-3: rgba(8, 39, 32, 0.05);
+  --line-soft: rgba(8, 39, 32, 0.11);
+  --line-strong: rgba(8, 39, 32, 0.2);
+  --elev-1: 0 10px 30px rgba(19, 62, 51, 0.1);
+  --elev-2: 0 26px 70px rgba(19, 62, 51, 0.16);
+}
+
+/* ── Botones: sistema unico ── */
+button {
+  border-radius: var(--r-sm);
+  letter-spacing: 0.01em;
+}
+
+.icon-button {
+  align-items: center;
+  background: var(--surface-3);
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  color: var(--ink);
+  display: inline-flex;
+  height: 40px;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0;
+  width: 40px;
+}
+
+.icon-button:hover {
+  border-color: var(--copper);
+  box-shadow: 0 0 0 4px rgba(216, 138, 61, 0.14);
+  transform: none;
+}
+
+.theme-button {
+  background: var(--surface-3);
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  color: var(--ink);
+}
+
+.theme-button:hover {
+  border-color: var(--line-strong);
+  box-shadow: none;
+}
+
+button.ghost {
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+}
+
+button.ghost:hover {
+  border-color: var(--danger);
+  box-shadow: none;
+  color: var(--danger);
+}
+
+/* ── Inputs y selects ── */
+input,
+select,
+.match-filters select {
+  background: var(--surface-3);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+}
+
+/* ── Paneles ── */
+.panel {
+  background:
+    radial-gradient(120% 90% at 50% -30%, var(--field-glow), transparent 55%),
+    linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-lg);
+  box-shadow: var(--elev-2);
+  padding: 22px;
+}
+
+.panel-heading h2::before {
+  height: 22px;
+  width: 5px;
+}
+
+.panel-heading > span {
+  background: var(--surface-3);
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Resumen: stat tiles ── */
+.summary-strip {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+
+.summary-strip article {
+  align-items: start;
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  box-shadow: var(--elev-1);
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  position: relative;
+  overflow: hidden;
+}
+
+.summary-strip article::after {
+  background: linear-gradient(90deg, var(--primary), transparent);
+  bottom: 0;
+  content: "";
+  height: 3px;
+  left: 0;
+  position: absolute;
+  width: 55%;
+}
+
+.summary-strip article svg {
+  background: var(--surface-3);
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  box-sizing: content-box;
+  color: var(--primary);
+  padding: 8px;
+}
+
+.summary-strip article span {
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.summary-strip article strong {
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+/* ── Hero: capa nueva ── */
+.tournament-hero {
+  background:
+    radial-gradient(90% 120% at 0% 0%, var(--field-glow), transparent 55%),
+    radial-gradient(70% 100% at 100% 20%, rgba(216, 138, 61, 0.12), transparent 60%),
+    linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-lg);
+  border-top: 3px solid var(--primary);
+  box-shadow: var(--elev-2);
+}
+
+.tournament-hero::after {
+  display: none;
+}
+
+.bunting {
+  opacity: 0.55;
+}
+
+.next-match-card {
+  background: var(--surface-3);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-md);
+  box-shadow: none;
+  padding: 16px;
+  position: relative;
+}
+
+.next-match-card::before {
+  background: linear-gradient(90deg, var(--primary), var(--copper));
+  border-radius: 999px;
+  content: "";
+  height: 3px;
+  left: 16px;
+  position: absolute;
+  top: 0;
+  width: 46px;
+}
+
+/* ── Carrusel: ticker chips ── */
+.matches-carousel {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+
+.carousel-card {
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  box-shadow: var(--elev-1);
+}
+
+.carousel-card:hover {
+  border-color: var(--copper);
+}
+
+.carousel-stage {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+}
+
+.carousel-stage::before {
+  background: var(--primary);
+  border-radius: 999px;
+  content: "";
+  display: inline-block;
+  height: 6px;
+  width: 6px;
+}
+
+/* ── Match cards: anatomia nueva ── */
+.match-card {
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  box-shadow: var(--elev-1);
+  padding: 16px;
+}
+
+.match-card::before {
+  display: none;
+}
+
+.match-card:hover {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px var(--field-glow), var(--elev-1);
+  transform: translateY(-2px);
+}
+
+.match-card.predicted-match {
+  border-left: 3px solid var(--copper);
+}
+
+.match-meta > span:first-child {
+  background: var(--surface-3);
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  padding: 4px 10px;
+  text-transform: uppercase;
+  justify-self: start;
+}
+
+.match-meta strong {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.32), rgba(0, 0, 0, 0.18));
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+}
+
+:root[data-theme="light"] .match-meta strong {
+  background: rgba(8, 39, 32, 0.07);
+}
+
+.teams {
+  font-size: 1.02rem;
+}
+
+.teams img {
+  border-radius: 4px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  height: 17px;
+  width: 25px;
+}
+
+.teams em {
+  align-items: center;
+  background: var(--surface-3);
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  display: inline-flex;
+  font-size: 0.66rem;
+  font-style: normal;
+  font-weight: 950;
+  height: 28px;
+  justify-content: center;
+  letter-spacing: 0.04em;
+  min-width: 28px;
+  text-transform: uppercase;
+}
+
+.match-card form input {
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: var(--r-sm);
+  font-size: 1.05rem;
+  font-weight: 900;
+  text-align: center;
+}
+
+:root[data-theme="light"] .match-card form input {
+  background: rgba(8, 39, 32, 0.06);
+}
+
+.match-card form button {
+  border-radius: 999px;
+}
+
+/* ── Filtros ── */
+.match-filters {
+  background: var(--surface-3);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  padding: 10px;
+}
+
+.filter-search {
+  background: rgba(0, 0, 0, 0.22);
+  border-radius: 999px;
+}
+
+:root[data-theme="light"] .filter-search {
+  background: rgba(8, 39, 32, 0.06);
+}
+
+.filter-search input {
+  background: transparent;
+  border: none;
+}
+
+.match-filters select {
+  border-radius: 999px;
+}
+
+/* ── Ranking: filas tipo tarjeta con liston ── */
+.leaderboard-row {
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  border: 1px solid var(--line-soft);
+  border-left-width: 4px;
+  border-radius: var(--r-md);
+  box-shadow: var(--elev-1);
+  padding: 13px 16px;
+}
+
+.leaderboard-row.podium-1 { border-left-color: var(--gold); }
+.leaderboard-row.podium-2 { border-left-color: var(--silver); }
+.leaderboard-row.podium-3 { border-left-color: var(--bronze); }
+.leaderboard-row.podium-rest { border-left-color: var(--primary); }
+
+.leaderboard-row > b {
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.points-bar {
+  height: 5px;
+}
+
+/* ── Selector de paises ── */
+.country-selector button {
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+}
+
+.country-selector button.active {
+  background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+  border-color: transparent;
+  box-shadow: 0 8px 22px var(--field-glow);
+  color: #ffffff;
+}
+
+/* ── Plantel: tarjetas ── */
+.squad-card {
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  box-shadow: var(--elev-1);
+}
+
+.squad-card img {
+  border: 2px solid var(--line-soft);
+  height: 50px;
+  width: 50px;
+}
+
+.squad-card.selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px var(--field-glow), var(--elev-1);
+}
+
+.squad-card-desc {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  display: -webkit-box;
+  line-height: 1.45;
+  overflow: hidden;
+  white-space: normal;
+}
+
+.squad-group-title span {
+  background: var(--surface-3);
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  padding: 2px 9px;
+}
+
+/* ── Cancha ── */
+.formation-pitch {
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0 44px, transparent 44px 88px),
+    radial-gradient(90% 60% at 50% 0%, var(--field-glow), transparent 70%),
+    linear-gradient(180deg, rgba(10, 36, 26, 0.92), rgba(7, 24, 18, 0.95));
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-lg);
+  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.4), var(--elev-1);
+}
+
+:root[data-theme="light"] .formation-pitch {
+  background:
+    repeating-linear-gradient(180deg, rgba(8, 39, 32, 0.03) 0 44px, transparent 44px 88px),
+    radial-gradient(90% 60% at 50% 0%, var(--field-glow), transparent 70%),
+    linear-gradient(180deg, rgba(214, 238, 224, 0.95), rgba(196, 226, 209, 0.92));
+  box-shadow: inset 0 0 40px rgba(19, 62, 51, 0.12), var(--elev-1);
+}
+
+.player-dot-photo {
+  border: 2px solid rgba(255, 255, 255, 0.35);
+}
+
+/* ── Ficha de jugador ── */
+.player-bio-card {
+  background:
+    radial-gradient(120% 70% at 50% -20%, var(--field-glow), transparent 60%),
+    linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-lg);
+  box-shadow: var(--elev-2);
+}
+
+.player-bio-photo img {
+  border: 3px solid var(--copper);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
+}
+
+.player-bio-description {
+  background: var(--surface-3);
+  border: 1px solid var(--line-soft);
+  border-left: 3px solid var(--copper);
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 650;
+  line-height: 1.6;
+  margin: 0;
+  padding: 10px 12px;
+}
+
+.player-bio-stats {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.player-bio-stats > div {
+  background: var(--surface-3);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+  padding: 8px 6px;
+}
+
+.bio-stat-wide {
+  grid-column: 1 / -1;
+}
+
+/* ── Mis pronosticos ── */
+.prediction-row {
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  box-shadow: var(--elev-1);
+}
+
+.predictions-summary {
+  background: var(--surface-3);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  padding: 12px 16px;
+}
+
+/* ── Salas ── */
+.rooms-grid .panel {
+  border-radius: var(--r-lg);
+}
+
+.room-list-item {
+  background: var(--surface-3);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+}
+
+.room-list-item.active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--field-glow);
+}
+
+/* ── Toast ── */
+.toast {
+  border-radius: 999px;
+  border-left-width: 0;
+  border-top: none;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  padding: 13px 22px 13px 18px;
+}
+
+.toast::before {
+  background: var(--copper);
+  border-radius: 999px;
+  content: "";
+  display: inline-block;
+  height: 9px;
+  margin-right: 10px;
+  width: 9px;
+}
+
+/* ── Landing: consistencia v3 ── */
+.auth-card,
+.landing-card {
+  background:
+    radial-gradient(120% 80% at 20% -20%, var(--field-glow), transparent 55%),
+    linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-lg);
+}
+
+.auth-grid form,
+.google-panel {
+  border-radius: var(--r-md);
+}
+
+.step-card,
+.feature-card,
+.point-card {
+  border-radius: var(--r-md);
+  box-shadow: var(--elev-1);
+}
+
+.landing-faq details {
+  border-radius: var(--r-md);
+}
+
+/* ── Empty + skeleton shimmer ── */
+.empty {
+  background: var(--surface-3);
+  border-radius: var(--r-md);
+}
+
+.skeleton-dot {
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0.07) 30%, rgba(255, 255, 255, 0.16) 50%, rgba(255, 255, 255, 0.07) 70%);
+  background-size: 200% 100%;
+  animation: skeleton-sweep 1.3s linear infinite;
+}
+
+@keyframes skeleton-sweep {
+  from { background-position: 180% 0; }
+  to { background-position: -80% 0; }
+}
+
+/* ── Switcher: segmented refinado ── */
+.view-switcher {
+  border-radius: var(--r-md);
+  box-shadow: var(--elev-1);
+}
+
+.view-switcher button {
+  border-radius: 12px;
+}
+
+.view-switcher button.active {
+  box-shadow: 0 8px 24px var(--field-glow);
+}
+
+@media (max-width: 700px) {
+  .view-switcher button {
+    font-size: 0.78rem;
+    padding: 0 12px;
+  }
+
+  .panel {
+    padding: 16px;
+  }
+}

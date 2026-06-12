@@ -1,0 +1,347 @@
+
+/* ─── Seccion de jugadores renovada ───────────────────────────────────── */
+.squad-header {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  justify-content: space-between;
+}
+
+.squad-country {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+}
+
+.squad-country img {
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  height: 34px;
+  object-fit: cover;
+  width: 50px;
+}
+
+:root[data-theme="light"] .squad-country img {
+  box-shadow: 0 6px 18px rgba(19, 62, 51, 0.25);
+}
+
+.squad-country h3 {
+  font-size: 1.15rem;
+  margin: 0;
+}
+
+.squad-country span {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+
+.squad-tools {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.squad-search {
+  min-width: 210px;
+}
+
+.view-toggle {
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  display: inline-flex;
+  padding: 3px;
+}
+
+.view-toggle button {
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  min-height: 32px;
+  padding: 0 14px;
+}
+
+.view-toggle button:hover {
+  box-shadow: none;
+  transform: none;
+}
+
+.view-toggle button.active {
+  background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+  color: #ffffff;
+}
+
+:root[data-theme="light"] .view-toggle {
+  background: rgba(255, 255, 255, 0.7);
+  border-color: rgba(8, 39, 32, 0.14);
+}
+
+.squad-skeleton {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: center;
+  min-height: 180px;
+}
+
+.skeleton-dot {
+  animation: skeleton-pulse 1.2s ease-in-out infinite;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  height: 58px;
+  width: 58px;
+}
+
+.skeleton-dot:nth-child(2n) { animation-delay: 0.15s; }
+.skeleton-dot:nth-child(3n) { animation-delay: 0.3s; }
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+:root[data-theme="light"] .skeleton-dot {
+  background: rgba(8, 39, 32, 0.12);
+}
+
+.pitch-row {
+  position: relative;
+}
+
+.pitch-row-label {
+  background: rgba(8, 20, 18, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.6rem;
+  font-weight: 950;
+  left: 8px;
+  letter-spacing: 0.12em;
+  padding: 3px 8px;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+:root[data-theme="light"] .pitch-row-label {
+  background: rgba(255, 255, 255, 0.75);
+  border-color: rgba(8, 39, 32, 0.16);
+}
+
+.player-dot.starter .player-dot-photo {
+  box-shadow: 0 0 0 2px rgba(243, 195, 91, 0.75), 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.squad-list {
+  display: grid;
+  gap: 18px;
+}
+
+.squad-group-title {
+  align-items: center;
+  color: var(--ink);
+  display: flex;
+  font-size: 0.92rem;
+  gap: 8px;
+  letter-spacing: 0.04em;
+  margin: 0 0 10px;
+  text-transform: uppercase;
+}
+
+.squad-group-title::before {
+  background: linear-gradient(180deg, var(--copper), var(--primary));
+  border-radius: 999px;
+  content: "";
+  display: inline-block;
+  height: 16px;
+  width: 4px;
+}
+
+.squad-group-title span {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.squad-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+.squad-card {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 10px;
+  color: var(--ink);
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  min-height: 70px;
+  padding: 10px 12px;
+  text-align: left;
+  transition: border-color 170ms ease, transform 170ms ease;
+}
+
+.squad-card:hover {
+  border-color: rgba(216, 138, 61, 0.4);
+  box-shadow: none;
+  transform: translateY(-2px);
+}
+
+.squad-card.selected {
+  border-color: rgba(22, 160, 133, 0.6);
+  background: rgba(22, 160, 133, 0.1);
+}
+
+.squad-card img {
+  border-radius: 999px;
+  height: 46px;
+  object-fit: cover;
+  width: 46px;
+}
+
+.squad-card-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.squad-card-info strong {
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.squad-card-info > span {
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.squad-card-info small {
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 650;
+}
+
+.squad-card-side {
+  display: grid;
+  gap: 5px;
+  justify-items: end;
+}
+
+.squad-card-side b {
+  color: var(--copper);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.squad-card-side em {
+  background: rgba(243, 195, 91, 0.16);
+  border: 1px solid rgba(243, 195, 91, 0.4);
+  border-radius: 999px;
+  color: var(--gold);
+  font-size: 0.62rem;
+  font-style: normal;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  text-transform: uppercase;
+}
+
+:root[data-theme="light"] .squad-card {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(8, 39, 32, 0.13);
+}
+
+:root[data-theme="light"] .squad-card.selected {
+  background: rgba(15, 146, 121, 0.1);
+}
+
+.formation-layout.list-mode {
+  align-items: start;
+}
+
+.player-bio-meta {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pos-badge {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  padding: 3px 9px;
+  text-transform: uppercase;
+}
+
+.pos-arquero {
+  background: rgba(243, 195, 91, 0.14);
+  border-color: rgba(243, 195, 91, 0.4);
+  color: var(--gold);
+}
+
+.pos-defensa {
+  background: rgba(127, 183, 214, 0.14);
+  border-color: rgba(127, 183, 214, 0.4);
+  color: var(--blue);
+}
+
+.pos-mediocampista {
+  background: rgba(22, 160, 133, 0.14);
+  border-color: rgba(22, 160, 133, 0.45);
+  color: var(--primary);
+}
+
+.pos-delantero {
+  background: rgba(228, 93, 79, 0.14);
+  border-color: rgba(228, 93, 79, 0.42);
+  color: var(--danger);
+}
+
+.pos-dorsal {
+  background: rgba(216, 138, 61, 0.14);
+  border-color: rgba(216, 138, 61, 0.4);
+  color: var(--copper);
+}
+
+.pos-titular {
+  background: rgba(243, 195, 91, 0.14);
+  border-color: rgba(243, 195, 91, 0.4);
+  color: var(--gold);
+}
+
+/* ─── Barras de progreso del ranking ──────────────────────────────────── */
+.leaderboard-row span {
+  position: relative;
+}
+
+.points-bar {
+  background: linear-gradient(90deg, var(--primary), var(--copper));
+  border-radius: 999px;
+  display: block;
+  height: 4px;
+  margin-top: 5px;
+  max-width: 100%;
+  opacity: 0.85;
+  transition: width 400ms ease;
+}
+
+.panel-live {
+  font-size: 0.66rem;
+}

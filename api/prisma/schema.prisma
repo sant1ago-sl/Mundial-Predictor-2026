@@ -22,6 +22,19 @@ enum TournamentStage {
   FINAL
 }
 
+model EmailVerification {
+  id           String   @id @default(cuid())
+  email        String
+  name         String
+  codeHash     String
+  passwordHash String
+  attempts     Int      @default(0)
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  @@index([email])
+}
+
 model User {
   id           String       @id @default(cuid())
   email        String       @unique

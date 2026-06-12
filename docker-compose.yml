@@ -29,6 +29,12 @@ services:
       RECAPTCHA_SECRET_KEY: ${RECAPTCHA_SECRET_KEY:-}
       CAPTCHA_REQUIRED: ${CAPTCHA_REQUIRED:-false}
       ALLOW_DEV_AUTH: ${ALLOW_DEV_AUTH:-true}
+      MATCH_SYNC_REFRESH_MS: ${MATCH_SYNC_REFRESH_MS:-300000}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
     depends_on:
       db:
         condition: service_healthy
@@ -47,6 +53,12 @@ services:
       RECAPTCHA_SECRET_KEY: ${RECAPTCHA_SECRET_KEY:-}
       CAPTCHA_REQUIRED: ${CAPTCHA_REQUIRED:-false}
       ALLOW_DEV_AUTH: ${ALLOW_DEV_AUTH:-true}
+      MATCH_SYNC_REFRESH_MS: ${MATCH_SYNC_REFRESH_MS:-300000}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
     depends_on:
       db:
         condition: service_healthy

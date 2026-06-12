@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
+import bcrypt from "bcryptjs";
 import cors from "cors";
 import express, { NextFunction, Request, Response } from "express";
 import rateLimit from "express-rate-limit";
@@ -7,6 +8,7 @@ import { OAuth2Client } from "google-auth-library";
 import helmet from "helmet";
 import jwt from "jsonwebtoken";
 import morgan from "morgan";
+import nodemailer from "nodemailer";
 import { z } from "zod";
 import {
   calculatePredictionScore,
@@ -30,9 +32,17 @@ const apiFootballBaseUrl =
 const zafronixKey = process.env.ZAFRONIX_KEY ?? "";
 const ZAFRONIX_BASE = "https://api.zafronix.com/fifa/worldcup/v1";
 const playerStatsRefreshMs = Number(process.env.PLAYER_STATS_REFRESH_MS ?? 120000);
+const matchSyncRefreshMs = Number(process.env.MATCH_SYNC_REFRESH_MS ?? 300000);
 const corsOrigins = (process.env.CORS_ORIGIN ?? "http://localhost:5173")
   .split(",")
   .map((origin) => origin.trim());
+const smtpHost = process.env.SMTP_HOST;
+const smtpPort = Number(process.env.SMTP_PORT ?? 587);
+const smtpUser = process.env.SMTP_USER;
+const smtpPass = process.env.SMTP_PASS;
+const emailFrom = process.env.EMAIL_FROM ?? "Mundial Predictor <no-reply@mundial-predictor.local>";
+const VERIFICATION_CODE_TTL_MS = 15 * 60 * 1000;
+const VERIFICATION_MAX_ATTEMPTS = 5;
 
 type AuthUser = {
   id: string;
@@ -120,6 +130,106 @@ const authRequired = (
 const createInviteCode = () =>
   Math.random().toString(36).slice(2, 8).toUpperCase();
 
+async function ensurePersonalRoom(userId: string) {
+  const existingPersonal = await prisma.room.findFirst({
+    where: { createdById: userId, name: "Mis predicciones" }
+  });
+  if (existingPersonal) return;
+
+  let inviteCode = createInviteCode();
+  while (await prisma.room.findUnique({ where: { inviteCode } })) {
+    inviteCode = createInviteCode();
+  }
+  await prisma.room.create({
+    data: {
+      name: "Mis predicciones",
+      inviteCode,
+      createdById: userId,
+      members: { create: { userId } }
+    }
+  });
+}
+
+const mailTransport =
+  smtpHost && smtpUser && smtpPass
+    ? nodemailer.createTransport({
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpPort === 465,
+        auth: { user: smtpUser, pass: smtpPass }
+      })
+    : null;
+
+const generateVerificationCode = () =>
+  String(Math.floor(100000 + Math.random() * 900000));
+
+const escapeHtml = (value: string) =>
+  value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// Plantilla de correo con estilos inline (los clientes de correo no soportan CSS externo)
+function verificationEmailHtml(name: string, code: string): string {
+  const safeName = escapeHtml(name);
+  return `<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="utf-8"></head>
+<body style="margin:0;padding:0;background-color:#0c1916;font-family:Arial,Helvetica,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#0c1916;padding:32px 16px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background-color:#102a24;border:1px solid #1f4038;border-radius:12px;overflow:hidden;">
+        <tr>
+          <td style="background:linear-gradient(135deg,#16a085,#0f806d);padding:28px 32px;text-align:center;">
+            <div style="font-size:34px;line-height:1;">&#9917;</div>
+            <h1 style="margin:10px 0 0;color:#ffffff;font-size:22px;letter-spacing:0.5px;">Mundial Predictor 2026</h1>
+            <p style="margin:6px 0 0;color:#d2f3ea;font-size:13px;">USA &middot; Canad&aacute; &middot; M&eacute;xico</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:32px;">
+            <h2 style="margin:0 0 12px;color:#f7fbf8;font-size:18px;">Hola ${safeName},</h2>
+            <p style="margin:0 0 24px;color:#b7c7bf;font-size:14px;line-height:1.6;">
+              Gracias por crear tu cuenta. Usa este c&oacute;digo para verificar tu correo
+              y empezar a pronosticar los 104 partidos del Mundial:
+            </p>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+              <tr><td align="center" style="background-color:#0c1f1a;border:1px dashed #d88a3d;border-radius:10px;padding:20px;">
+                <span style="color:#d88a3d;font-size:36px;font-weight:bold;letter-spacing:10px;font-family:'Courier New',monospace;">${code}</span>
+              </td></tr>
+            </table>
+            <p style="margin:24px 0 0;color:#b7c7bf;font-size:13px;line-height:1.6;">
+              El c&oacute;digo vence en <strong style="color:#f7fbf8;">15 minutos</strong>.
+              Si no solicitaste esta cuenta, ignora este correo &mdash; nadie puede acceder sin el c&oacute;digo.
+            </p>
+          </td>
+        </tr>
+        <tr>
+          <td style="background-color:#0c1f1a;padding:18px 32px;text-align:center;border-top:1px solid #1f4038;">
+            <p style="margin:0;color:#6f8a80;font-size:11px;line-height:1.6;">
+              Mundial Predictor 2026 &middot; Proyecto educativo &middot; Sin dinero real involucrado<br>
+              Este es un correo autom&aacute;tico, no respondas a este mensaje.
+            </p>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+async function sendVerificationCode(email: string, name: string, code: string) {
+  if (!mailTransport) {
+    console.log(`[email] Codigo de verificacion para ${email} (${name}): ${code}`);
+    return;
+  }
+  await mailTransport.sendMail({
+    from: emailFrom,
+    to: email,
+    subject: "Tu codigo de verificacion — Mundial Predictor 2026",
+    text: `Hola ${name}, tu codigo de verificacion es ${code}. Vence en 15 minutos. Si no solicitaste esta cuenta, ignora este correo.`,
+    html: verificationEmailHtml(name, code)
+  });
+}
+
 type NormalizedPlayerStat = {
   externalPlayerId: string;
   teamName: string;
@@ -190,6 +300,21 @@ const TEAM_SPORTSDB_NAMES: Record<string, string> = {
   "rd congo": "DR Congo",
   paraguay: "Paraguay",
   sudafrica: "South Africa"
+};
+
+// Match-team names (as stored from the fixtures feed) that don't match the
+// Zafronix /tournaments/2026 "teams[].name" spelling 1:1. Maps the normalized
+// fixture name to the normalized Zafronix team name so the squad lookup
+// resolves to the real 2026 roster instead of falling back.
+const ZAFRONIX_COUNTRY_ALIASES: Record<string, string> = {
+  "cabo verde": "cape verde",
+  "congo dr": "dr congo",
+  czechia: "czech republic",
+  "cote d'ivoire": "ivory coast",
+  "ir iran": "iran",
+  "korea republic": "south korea",
+  turkiye: "turkey",
+  usa: "united states"
 };
 
 function normalizePlayerName(name: string): string {
@@ -680,23 +805,7 @@ app.post(
       }
     });
 
-    const existingPersonal = await prisma.room.findFirst({
-      where: { createdById: user.id, name: "Mis predicciones" }
-    });
-    if (!existingPersonal) {
-      let inviteCode = createInviteCode();
-      while (await prisma.room.findUnique({ where: { inviteCode } })) {
-        inviteCode = createInviteCode();
-      }
-      await prisma.room.create({
-        data: {
-          name: "Mis predicciones",
-          inviteCode,
-          createdById: user.id,
-          members: { create: { userId: user.id } }
-        }
-      });
-    }
+    await ensurePersonalRoom(user.id);
 
     const token = signToken({
       id: user.id,
@@ -706,6 +815,152 @@ app.post(
       token,
       user: publicUser(user)
     });
+  })
+);
+
+app.post(
+  "/auth/register/request",
+  authLimiter,
+  asyncHandler(async (req, res) => {
+    const input = z
+      .object({
+        name: z.string().trim().min(1).max(120),
+        email: z.string().trim().email().max(180),
+        password: z.string().min(8).max(72),
+        captchaToken: z.string().optional()
+      })
+      .parse(req.body);
+
+    const email = input.email.toLowerCase();
+
+    await verifyCaptcha(input.captchaToken, req.ip);
+
+    const existingUser = await prisma.user.findUnique({ where: { email } });
+    if (existingUser?.passwordHash) {
+      res.status(409).json({ message: "Ya existe una cuenta con este correo. Inicia sesion." });
+      return;
+    }
+
+    const code = generateVerificationCode();
+    const [codeHash, passwordHash] = await Promise.all([
+      bcrypt.hash(code, 10),
+      bcrypt.hash(input.password, 10)
+    ]);
+
+    await prisma.emailVerification.deleteMany({ where: { email } });
+    await prisma.emailVerification.create({
+      data: {
+        email,
+        name: input.name,
+        codeHash,
+        passwordHash,
+        expiresAt: new Date(Date.now() + VERIFICATION_CODE_TTL_MS)
+      }
+    });
+
+    await sendVerificationCode(email, input.name, code);
+
+    res.json({
+      message: "Te enviamos un codigo de verificacion a tu correo",
+      ...(allowDevAuth ? { devCode: code } : {})
+    });
+  })
+);
+
+app.post(
+  "/auth/register/verify",
+  authLimiter,
+  asyncHandler(async (req, res) => {
+    const input = z
+      .object({
+        email: z.string().trim().email().max(180),
+        code: z.string().trim().regex(/^\d{6}$/, "El codigo debe tener 6 digitos")
+      })
+      .parse(req.body);
+
+    const email = input.email.toLowerCase();
+
+    const verification = await prisma.emailVerification.findFirst({
+      where: { email },
+      orderBy: { createdAt: "desc" }
+    });
+
+    if (!verification) {
+      res.status(400).json({ message: "No hay una verificacion pendiente para este correo" });
+      return;
+    }
+    if (verification.expiresAt < new Date()) {
+      await prisma.emailVerification.deleteMany({ where: { email } });
+      res.status(400).json({ message: "El codigo vencio, solicita uno nuevo" });
+      return;
+    }
+    if (verification.attempts >= VERIFICATION_MAX_ATTEMPTS) {
+      await prisma.emailVerification.deleteMany({ where: { email } });
+      res.status(429).json({ message: "Demasiados intentos, solicita un nuevo codigo" });
+      return;
+    }
+
+    const codeMatches = await bcrypt.compare(input.code, verification.codeHash);
+    if (!codeMatches) {
+      await prisma.emailVerification.update({
+        where: { id: verification.id },
+        data: { attempts: { increment: 1 } }
+      });
+      res.status(400).json({ message: "Codigo incorrecto" });
+      return;
+    }
+
+    const user = await prisma.user.upsert({
+      where: { email },
+      update: {
+        passwordHash: verification.passwordHash,
+        name: verification.name
+      },
+      create: {
+        email,
+        name: verification.name,
+        passwordHash: verification.passwordHash
+      }
+    });
+
+    await prisma.emailVerification.deleteMany({ where: { email } });
+    await ensurePersonalRoom(user.id);
+
+    const token = signToken({ id: user.id, email: user.email });
+    res.json({ token, user: publicUser(user) });
+  })
+);
+
+app.post(
+  "/auth/login",
+  authLimiter,
+  asyncHandler(async (req, res) => {
+    const input = z
+      .object({
+        email: z.string().trim().email().max(180),
+        password: z.string().min(1).max(72)
+      })
+      .parse(req.body);
+
+    const email = input.email.toLowerCase();
+    const genericError = { message: "Correo o contraseña incorrectos" };
+
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (!user?.passwordHash) {
+      res.status(401).json(genericError);
+      return;
+    }
+
+    const passwordMatches = await bcrypt.compare(input.password, user.passwordHash);
+    if (!passwordMatches) {
+      res.status(401).json(genericError);
+      return;
+    }
+
+    await ensurePersonalRoom(user.id);
+
+    const token = signToken({ id: user.id, email: user.email });
+    res.json({ token, user: publicUser(user) });
   })
 );
 
@@ -767,10 +1022,7 @@ app.get(
       await syncMatchesInternal().catch(console.error);
     }
     const matches = await prisma.match.findMany({
-      orderBy: [
-        { startsAt: "asc" },
-        { matchNumber: "asc" }
-      ]
+      orderBy: { matchNumber: "asc" }
     });
     res.json(matches);
   })
@@ -976,6 +1228,47 @@ app.post(
 );
 
 
+function formatBornEs(born?: string | null): string | null {
+  if (!born) return null;
+  const date = new Date(`${born}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleDateString("es-PE", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC"
+  });
+}
+
+// Descripcion breve en español, generada con los datos reales del plantel:
+// garantiza que TODOS los jugadores tengan una ficha legible.
+function buildPlayerDescription(input: {
+  position?: string | null;
+  age?: number | null;
+  club?: string | null;
+  clubCountry?: string | null;
+  captain?: boolean;
+  born?: string | null;
+  jersey?: number | null;
+  goals?: number | null;
+}): string {
+  const parts: string[] = [];
+  let lead = input.position ?? "Jugador";
+  if (input.age) lead += ` de ${input.age} años`;
+  if (input.club) {
+    lead += `, juega en ${input.club}${input.clubCountry ? ` (${input.clubCountry})` : ""}`;
+  }
+  parts.push(`${lead}.`);
+  if (input.captain) parts.push("Capitán de la selección.");
+  const bornEs = formatBornEs(input.born);
+  if (bornEs) parts.push(`Nacido el ${bornEs}.`);
+  if (input.jersey != null) parts.push(`Dorsal ${input.jersey} en el Mundial 2026.`);
+  if (input.goals && input.goals > 0) {
+    parts.push(`Lleva ${input.goals} ${input.goals === 1 ? "gol" : "goles"} en el torneo.`);
+  }
+  return parts.join(" ");
+}
+
 app.get(
   "/countries/:countryName/squad",
   authRequired,
@@ -997,11 +1290,13 @@ app.get(
       position: "Arquero" | "Defensa" | "Mediocampista" | "Delantero";
       number: number;
       isStarter: boolean;
-      minutes: number;
+      captain: boolean;
       goals: number;
-      assists: number;
-      rating: number;
+      age: number | null;
+      born: string | null;
+      club: string | null;
       photoUrl: string | null;
+      description: string;
       bio: string | null;
     }> = [];
 
@@ -1009,14 +1304,20 @@ app.get(
     if (zafronixKey) {
       try {
         const tournamentData = await getZafronixTournament();
-        const zafTeam = tournamentData.teams.find((t) =>
-          normalizePlayerName(t.name) === cleanName ||
-          normalizePlayerName(t.name).replace(/\s+/g, "") === cleanName.replace(/\s+/g, "")
-        );
+        const aliasedName = ZAFRONIX_COUNTRY_ALIASES[cleanName] ?? cleanName;
+        const zafTeam = tournamentData.teams.find((t) => {
+          const teamName = normalizePlayerName(t.name);
+          return (
+            teamName === cleanName ||
+            teamName === aliasedName ||
+            teamName.replace(/\s+/g, "") === cleanName.replace(/\s+/g, "")
+          );
+        });
 
         if (zafTeam?.squad?.length) {
-          // Get TheSportsDB team photos in background
-          const teamPhotoMap = await fetchSportsDbTeamPlayers(cleanName);
+          // Get TheSportsDB team photos in background — use the Zafronix
+          // (English) team name, since that's what TheSportsDB indexes by.
+          const teamPhotoMap = await fetchSportsDbTeamPlayers(zafTeam.name.toLowerCase());
 
           // Fetch per-player photos for those not in team map
           const needsIndividual = zafTeam.squad
@@ -1029,25 +1330,32 @@ app.get(
             const fromCache = sportsDbPlayerCache.get(p.name)?.data;
             const photoUrl = fromTeam?.photoUrl ?? fromCache?.photoUrl ?? null;
             const sportsDbBio = fromTeam?.bio ?? fromCache?.bio ?? null;
-
-            const bio = [
-              p.born ? `Nacido: ${p.born}` : null,
-              p.ageAtTournament ? `Edad en el torneo: ${p.ageAtTournament}` : null,
-              p.club?.name ? `Club: ${p.club.name}${p.club.country ? ` (${p.club.country})` : ""}` : null,
-              sportsDbBio
-            ].filter(Boolean).join(" · ") || null;
+            const positionEs = posMapZaf[p.position] ?? "Mediocampista";
 
             return {
               playerName: p.name,
-              position: posMapZaf[p.position] ?? "Mediocampista",
+              position: positionEs,
               number: p.jersey,
               isStarter: p.captain || (p.jersey <= 11),
-              minutes: 0,
+              captain: Boolean(p.captain),
               goals: p.goals,
-              assists: 0,
-              rating: 7.0,
+              age: p.ageAtTournament,
+              born: p.born ?? null,
+              club: p.club?.name
+                ? `${p.club.name}${p.club.country ? ` (${p.club.country})` : ""}`
+                : null,
               photoUrl,
-              bio
+              description: buildPlayerDescription({
+                position: positionEs,
+                age: p.ageAtTournament,
+                club: p.club?.name ?? null,
+                clubCountry: p.club?.country ?? null,
+                captain: Boolean(p.captain),
+                born: p.born ?? null,
+                jersey: p.jersey,
+                goals: p.goals
+              }),
+              bio: sportsDbBio
             };
           });
           source = "zafronix";
@@ -1070,8 +1378,21 @@ app.get(
         const fromTeam = lookupPlayerInTeam(player.playerName, teamMap);
         const fromCache = sportsDbPlayerCache.get(player.playerName)?.data;
         return {
-          ...player,
+          playerName: player.playerName,
+          position: player.position,
+          number: player.number,
+          isStarter: player.isStarter,
+          captain: false,
+          goals: player.goals,
+          age: null,
+          born: null,
+          club: null,
           photoUrl: fromTeam?.photoUrl ?? fromCache?.photoUrl ?? null,
+          description: buildPlayerDescription({
+            position: player.position,
+            jersey: player.number,
+            goals: player.goals
+          }),
           bio: fromTeam?.bio ?? fromCache?.bio ?? null
         };
       });
@@ -1256,18 +1577,12 @@ app.get(
         }
       }),
       prisma.match.findMany({
-        orderBy: [
-          { startsAt: "asc" },
-          { matchNumber: "asc" }
-        ]
+        orderBy: { matchNumber: "asc" }
       }),
       prisma.prediction.findMany({
         where: { roomId, userId: req.user!.id },
         include: { match: true },
-        orderBy: [
-          { match: { startsAt: "asc" } },
-          { match: { matchNumber: "asc" } }
-        ]
+        orderBy: { match: { matchNumber: "asc" } }
       }),
       prisma.prediction.findMany({
         where: { roomId },
@@ -1369,10 +1684,7 @@ app.get(
     await assertRoomMember(req.user!.id, roomId);
 
     const allMatches = await prisma.match.findMany({
-      orderBy: [
-        { startsAt: "asc" },
-        { matchNumber: "asc" }
-      ]
+      orderBy: { matchNumber: "asc" }
     });
 
     const finishedMatches = allMatches.filter((m) => m.status === "FINISHED");
@@ -1726,6 +2038,27 @@ app.use((error: Error, _req: Request, res: Response, _next: NextFunction) => {
   res.status(500).json({ message: "Error interno del servidor" });
 });
 
+// Sincronizacion automatica de resultados: solo con proveedor externo configurado,
+// porque el modo sin keys reescribe las fechas del calendario (solo para demos).
+let matchSyncRunning = false;
+async function runScheduledMatchSync() {
+  if (matchSyncRunning) return;
+  matchSyncRunning = true;
+  try {
+    await syncMatchesInternal();
+    console.log("[sync] Calendario y resultados actualizados automaticamente");
+  } catch (err) {
+    console.error("[sync] Error en la sincronizacion automatica:", err);
+  } finally {
+    matchSyncRunning = false;
+  }
+}
+
 app.listen(port, () => {
   console.log(`Mundial Predictor API running on port ${port}`);
+  if (zafronixKey || apiFootballKey) {
+    setTimeout(runScheduledMatchSync, 10_000);
+    setInterval(runScheduledMatchSync, matchSyncRefreshMs);
+    console.log(`[sync] Auto-sync de partidos cada ${Math.round(matchSyncRefreshMs / 1000)}s`);
+  }
 });
